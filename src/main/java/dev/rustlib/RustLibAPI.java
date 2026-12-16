@@ -34,6 +34,9 @@ public final class RustLibAPI {
     private static final ThreadLocal<ByteBuffer> SCRATCH =
             ThreadLocal.withInitial(() -> ByteBuffer.allocateDirect(RESULT_BYTES).order(ByteOrder.nativeOrder()));
 
+    private static final ThreadLocal<ByteBuffer> PLANES =
+            ThreadLocal.withInitial(() -> ByteBuffer.allocateDirect(24 * 8).order(ByteOrder.nativeOrder()));
+
     public enum NoiseType {
         /** Improved 3D Perlin, range [-1, 1]. SIMD path in {@link #fillNoise}. */
         PERLIN_3D(0),
@@ -220,6 +223,75 @@ public final class RustLibAPI {
         return check(NativeBridge.nativeZstdDecompress(src, srcLength, dst), "zstdDecompress");
     }
 
+    /** Buffer size that is always enough to hold the zlib stream of {@code inputLength} bytes. */
+    public static int zlibMaxCompressedSize(int inputLength) {
+        NativeBridge.require();
+        return check(NativeBridge.nativeZlibMaxSize(inputLength), "zlibMaxCompressedSize");
+    }
+
+    /**
+     * Compresses {@code srcLength} bytes from {@code src} into {@code dst} as a zlib stream (RFC 1950, the format
+     * Minecraft uses for region-file chunks). {@code level} is clamped to 1..9. {@code dst} must hold at least
+     * {@link #zlibMaxCompressedSize(int)} bytes for {@code srcLength}. Returns the bytes written.
+     */
+    public static int zlibCompress(ByteBuffer src, int srcLength, ByteBuffer dst, int level) {
+        checkPair(src, srcLength, dst);
+        NativeBridge.require();
+        return check(NativeBridge.nativeZlibCompress(src, srcLength, dst, level), "zlibCompress");
+    }
+
+    /** Decompresses a zlib stream; {@code dst} must be able to hold the original size. Returns the bytes written. */
+    public static int zlibDecompress(ByteBuffer src, int srcLength, ByteBuffer dst) {
+        checkPair(src, srcLength, dst);
+        NativeBridge.require();
+        return check(NativeBridge.nativeZlibDecompress(src, srcLength, dst), "zlibDecompress");
+    }
+
+    // ------------------------------------------------------------------- swept collision / culling
+
+    /**
+     * Moves a box by {@code (mx, my, mz)} against {@code count} boxes and returns the movement that can actually
+     * be applied. Axes are resolved one at a time like vanilla entity collision: Y first, then the horizontal
+     * axis with the larger |movement|, then the other. A box that only touches a face does not block movement.
+     */
+    public static SweepResult sweepAabb(ByteBuffer boxes, int count,
+                                        double minX, double minY, double minZ,
+                                        double maxX, double maxY, double maxZ,
+                                        double mx, double my, double mz) {
+        checkDirect(boxes, "boxes");
+        checkNativeOrder(boxes, "boxes");
+        if (count < 0 || (long) count * AABB_BYTES > boxes.capacity()) {
+            throw new IllegalArgumentException("count is out of range for the capacity of boxes");
+        }
+        NativeBridge.require();
+        ByteBuffer out = SCRATCH.get();
+        int mask = check(NativeBridge.nativeSweepAabb(boxes, count, minX, minY, minZ, maxX, maxY, maxZ,
+                mx, my, mz, out), "sweepAabb");
+        return new SweepResult(out.getDouble(0), out.getDouble(8), out.getDouble(16),
+                (mask & 1) != 0, (mask & 2) != 0, (mask & 4) != 0);
+    }
+
+    /**
+     * Frustum culling of {@code count} boxes. {@code planes} holds 6 planes as {@code [a, b, c, d]} (24 doubles);
+     * a point is inside a plane when {@code a*x + b*y + c*z + d >= 0}. Writes 1 (potentially visible) or 0 (culled)
+     * per box into {@code out} (1 byte per box) and returns the number of visible boxes. Conservative: it never
+     * culls a box that touches the frustum.
+     */
+    public static int frustumCull(ByteBuffer boxes, int count, double[] planes, ByteBuffer out) {
+        checkDirect(boxes, "boxes");
+        checkNativeOrder(boxes, "boxes");
+        checkDirect(out, "out");
+        Objects.requireNonNull(planes, "planes");
+        if (planes.length != 24) throw new IllegalArgumentException("planes must hold 24 doubles (6 planes x 4)");
+        if (count < 0 || (long) count * AABB_BYTES > boxes.capacity() || count > out.capacity()) {
+            throw new IllegalArgumentException("count is out of range for the capacity of boxes/out");
+        }
+        NativeBridge.require();
+        ByteBuffer p = PLANES.get();
+        for (int i = 0; i < 24; i++) p.putDouble(i * 8, planes[i]);
+        return check(NativeBridge.nativeFrustumCull(boxes, count, p, out), "frustumCull");
+    }
+
     // ----------------------------------------------------------------------------------- helpers
 
     private static RaycastResult parse(ByteBuffer r) {
@@ -228,7 +300,7 @@ public final class RustLibAPI {
     }
 
     private static int check(int code, String operation) {
-        if (code < 0) throw new NativeAccelerationException(operation, code);
+        if (code < 0) throw new RustLibException(operation, code);
         return code;
     }
 

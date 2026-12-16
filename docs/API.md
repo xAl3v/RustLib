@@ -6,10 +6,11 @@ RustLib exposes a native (Rust) engine to other Fabric mods. Everything you need
 
 | Type | Purpose |
 |---|---|
-| `RustLibAPI` | The public API: noise, raycasting, AABB overlap queries, compression, buffer helpers. **The only class other mods should call.** |
+| `RustLibAPI` | The public API: noise, raycasting, AABB overlap queries, swept collision, frustum culling, compression, buffer helpers. **The only class other mods should call.** |
 | `RaycastResult` (+ `RaycastResult.Face`) | Immutable result of the raycast methods. |
+| `SweepResult` | Immutable result of `sweepAabb`. |
 | `NativeUnavailableException` | Thrown when the native engine is not loaded. |
-| `NativeAccelerationException` | Thrown when the native code reports an error. |
+| `RustLibException` | Thrown when the native code reports an error. |
 | `NativeBridge.State`, `NativeBridge.isAvailable()`, `NativeBridge.statusMessage()` | Public status helpers (the rest of `NativeBridge` is an implementation detail). |
 
 ## Contents
@@ -35,7 +36,7 @@ Typical flow:
 
 1. Check `RustLibAPI.isAvailable()` (once, e.g. at startup).
 2. Allocate buffers with `allocateFloats` / `allocateAabbs` (or your own direct buffers, following the [buffer rules](#buffer-rules)).
-3. Call the method. Negative native results become a `NativeAccelerationException`; invalid Java-side arguments throw `IllegalArgumentException` / `NullPointerException`.
+3. Call the method. Negative native results become a `RustLibException`; invalid Java-side arguments throw `IllegalArgumentException` / `NullPointerException`.
 
 ## Adding RustLib as a dependency
 
@@ -219,7 +220,7 @@ Fills `out` with fractional Brownian motion (fBm) noise for a `sizeX * sizeY * s
 
 The octave sum is normalized by the sum of the amplitudes, so the output stays within the same range as the single-sample noise of that type ([-1, 1], or [0, 1] for Worley). Each octave uses a different derived seed.
 
-Exceptions: `NullPointerException` (null `type` or `out`); `IllegalArgumentException` (non-direct buffer, non-native byte order, a dimension `<= 0`, or `out` too small); `NativeAccelerationException` (code -1: non-finite origin/step, misaligned buffer); `NativeUnavailableException`.
+Exceptions: `NullPointerException` (null `type` or `out`); `IllegalArgumentException` (non-direct buffer, non-native byte order, a dimension `<= 0`, or `out` too small); `RustLibException` (code -1: non-finite origin/step, misaligned buffer); `NativeUnavailableException`.
 
 ```java
 ByteBuffer out = RustLibAPI.allocateFloats(16 * 16 * 16);
@@ -250,7 +251,7 @@ Semantics:
 - No hit within `maxDistance` (or `count == 0`) returns `RaycastResult.MISS`.
 - Large lists are processed in parallel internally; the result is the same as a sequential scan.
 
-Exceptions: `NullPointerException`; `IllegalArgumentException` (non-direct, wrong byte order, `count` out of range); `NativeAccelerationException` (code -1: NaN/infinite values, zero direction, negative `maxDistance`, misaligned buffer); `NativeUnavailableException`.
+Exceptions: `NullPointerException`; `IllegalArgumentException` (non-direct, wrong byte order, `count` out of range); `RustLibException` (code -1: NaN/infinite values, zero direction, negative `maxDistance`, misaligned buffer); `NativeUnavailableException`.
 
 ```java
 RaycastResult r = RustLibAPI.raycastAabb(boxes, 2, 0, 0.5, 0.5, 1, 0, 0, 100);
@@ -277,7 +278,7 @@ Semantics:
 - `boxIndex` is `-1` for voxel hits.
 - Miss: `RaycastResult.MISS`.
 
-Exceptions: `NullPointerException`; `IllegalArgumentException` (non-direct buffer, or dimensions invalid / larger than the buffer); `NativeAccelerationException` (code -1: non-finite values, zero direction, negative `maxDistance`); `NativeUnavailableException`.
+Exceptions: `NullPointerException`; `IllegalArgumentException` (non-direct buffer, or dimensions invalid / larger than the buffer); `RustLibException` (code -1: non-finite values, zero direction, negative `maxDistance`); `NativeUnavailableException`.
 
 #### `static int findOverlappingAabbs(ByteBuffer boxes, int count, double minX, double minY, double minZ, double maxX, double maxY, double maxZ, ByteBuffer outIndices)`
 
@@ -288,7 +289,7 @@ Finds which of the first `count` boxes overlap the query box, writing their indi
 - `outIndices` must be direct, native-order, 4-byte aligned and must not overlap `boxes`. A zero-capacity buffer is allowed if you only want the count.
 - Query values must be finite.
 
-Exceptions: `NullPointerException`; `IllegalArgumentException` (non-direct, wrong byte order, `count` out of range); `NativeAccelerationException` (code -1: non-finite query, misaligned or overlapping buffers); `NativeUnavailableException`.
+Exceptions: `NullPointerException`; `IllegalArgumentException` (non-direct, wrong byte order, `count` out of range); `RustLibException` (code -1: non-finite query, misaligned or overlapping buffers); `NativeUnavailableException`.
 
 ```java
 ByteBuffer found = ByteBuffer.allocateDirect(64 * 4).order(ByteOrder.nativeOrder());
@@ -296,15 +297,42 @@ int total = RustLibAPI.findOverlappingAabbs(boxes, n, 0, 0, 0, 1, 2, 1, found);
 int stored = Math.min(total, found.capacity() / 4);
 ```
 
+#### `static SweepResult sweepAabb(ByteBuffer boxes, int count, double minX, double minY, double minZ, double maxX, double maxY, double maxZ, double mx, double my, double mz)`
+
+Moves a box (`min`/`max` corners) by the vector `(mx, my, mz)` against the first `count` boxes and returns the movement that can actually be applied (`SweepResult`).
+
+- Axes are resolved one at a time, like vanilla entity collision: **Y first**, then the horizontal axis with the larger `|movement|`, then the other one. Each axis is clipped by the boxes that strictly overlap the moving box on the other two axes.
+- A box that only touches a face (within `1e-7`) does not block movement. A box that already overlaps the moving box does not push it out.
+- `SweepResult.blockedX/Y/Z` tells you which requested components were reduced (for example `blockedY` when landing on the ground).
+- Values must be finite. `boxes` follows the usual rules (direct, native order, 8-byte aligned).
+
+Exceptions: `NullPointerException`; `IllegalArgumentException` (non-direct, wrong byte order, `count` out of range); `RustLibException` (code -1: non-finite values, misaligned buffer); `NativeUnavailableException`.
+
+```java
+SweepResult r = RustLibAPI.sweepAabb(blocks, n, px, py, pz, px + 0.6, py + 1.8, pz + 0.6, vx, vy, vz);
+double newX = px + r.dx(), newY = py + r.dy(), newZ = pz + r.dz();
+boolean onGround = r.blockedY() && vy < 0;
+```
+
+#### `static int frustumCull(ByteBuffer boxes, int count, double[] planes, ByteBuffer out)`
+
+Tests the first `count` boxes against a view frustum.
+
+- `planes` holds 6 planes as `[a, b, c, d]` (24 doubles). A point is inside a plane when `a*x + b*y + c*z + d >= 0`, so normals must point **into** the frustum.
+- Writes `1` (potentially visible) or `0` (culled) per box into `out` (1 byte per box, at least `count` bytes, must not overlap `boxes`) and **returns the number of visible boxes**.
+- Conservative: a box that touches the frustum is never culled; a few boxes outside near the frustum corners may be kept.
+
+Exceptions: `NullPointerException`; `IllegalArgumentException` (non-direct, wrong byte order, `planes.length != 24`, `count` out of range); `RustLibException` (code -1: non-finite planes, misaligned or overlapping buffers); `NativeUnavailableException`.
+
 ### Compression
 
 All compression methods work on direct buffers using `[0, srcLength)` of `src` and writing from the start of `dst` (base address; `position` is ignored). They return the **number of bytes written** to `dst`. `src` and `dst` must not overlap. LZ4 is the *block* format (no frame header, the original size is not stored: keep it yourself).
 
-Common exceptions: `NullPointerException`; `IllegalArgumentException` (non-direct buffer, `srcLength < 0` or `srcLength > src.capacity()`); `NativeAccelerationException`; `NativeUnavailableException`.
+Common exceptions: `NullPointerException`; `IllegalArgumentException` (non-direct buffer, `srcLength < 0` or `srcLength > src.capacity()`); `RustLibException`; `NativeUnavailableException`.
 
 #### `static int lz4MaxCompressedSize(int inputLength)`
 
-Number of bytes that is always enough to hold the LZ4 compression of `inputLength` bytes. Use it to size `dst` for `lz4Compress`. `NativeAccelerationException` (-1) if `inputLength < 0` or the result does not fit in an `int`.
+Number of bytes that is always enough to hold the LZ4 compression of `inputLength` bytes. Use it to size `dst` for `lz4Compress`. `RustLibException` (-1) if `inputLength < 0` or the result does not fit in an `int`.
 
 #### `static int lz4Compress(ByteBuffer src, int srcLength, ByteBuffer dst)`
 
@@ -321,6 +349,20 @@ Zstandard compression. `level` is clamped to `1..22`. Requires a build with the 
 #### `static int zstdDecompress(ByteBuffer src, int srcLength, ByteBuffer dst)`
 
 Decompresses a Zstandard frame. Requires the `zstd` feature (error -4 otherwise). Any failure, including an output buffer that is too small, is reported as error -3.
+
+#### `static int zlibMaxCompressedSize(int inputLength)`
+
+Number of bytes that is always enough to hold the zlib compression of `inputLength` bytes. `RustLibException` (-1) if `inputLength < 0` or the result does not fit in an `int`.
+
+#### `static int zlibCompress(ByteBuffer src, int srcLength, ByteBuffer dst, int level)`
+
+Compresses `srcLength` bytes into a **zlib stream** (RFC 1950, the format Minecraft uses for region-file chunks). `level` is clamped to `1..9` (6 is the usual default). `dst` must hold at least `zlibMaxCompressedSize(srcLength)` bytes, otherwise error -2 is thrown.
+
+#### `static int zlibDecompress(ByteBuffer src, int srcLength, ByteBuffer dst)`
+
+Decompresses a zlib stream. `dst` must be able to hold the original data (error -2 otherwise); corrupt or truncated input is reported as an error (-3, or -2 for some truncated streams), never as success.
+
+> zlib output is interoperable with `java.util.zip` in both directions. Speed is comparable to the JDK's built-in zlib (measured between 0.9x and 1.8x depending on level and direction), so use it mainly for its zero-copy off-heap buffers, not for a large speedup.
 
 ## Types
 
@@ -345,11 +387,18 @@ Decompresses a Zstandard frame. Requires the `zstd` feature (error -4 otherwise)
 - `INSIDE`: the origin was already inside the box or solid voxel (`distance == 0`).
 - `NONE`: no hit.
 
+### `record SweepResult(double dx, double dy, double dz, boolean blockedX, boolean blockedY, boolean blockedZ)`
+
+| Component | Meaning |
+|---|---|
+| `dx`, `dy`, `dz` | Movement that can actually be applied along each axis (same sign as requested, never larger in magnitude). |
+| `blockedX`, `blockedY`, `blockedZ` | `true` if the requested movement on that axis was reduced by a collision. |
+
 ### `final class NativeUnavailableException extends IllegalStateException`
 
 Thrown by API methods when the native engine is not loaded. The message contains the reason (also available from `RustLibAPI.status()`).
 
-### `final class NativeAccelerationException extends RuntimeException`
+### `final class RustLibException extends RuntimeException`
 
 Thrown when the native code returns an error. `int code()` returns the native error code; the message includes the operation name, a description and the code. See [Errors](#errors).
 
@@ -366,7 +415,7 @@ Prefer `RustLibAPI.isAvailable()` and `RustLibAPI.status()`.
 
 ## Errors
 
-Java-side argument checks throw `IllegalArgumentException` / `NullPointerException` before the native code runs. Errors detected by the native code are negative return codes turned into `NativeAccelerationException`:
+Java-side argument checks throw `IllegalArgumentException` / `NullPointerException` before the native code runs. Errors detected by the native code are negative return codes turned into `RustLibException`:
 
 | Code | Meaning |
 |---|---|

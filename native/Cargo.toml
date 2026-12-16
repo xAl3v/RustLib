@@ -1,6 +1,6 @@
 [package]
 name = "rustlib-native"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 description = "Native (JNI) engine to accelerate heavy computations in Fabric mods"
 license = "LGPL-3.0-only"
@@ -18,6 +18,7 @@ rayon = "1.10"        # Data parallelism (dedicated pool, see pool.rs)
 lz4_flex = "0.11"     # LZ4 in pure Rust (no C, builds on any target)
 wide = "0.7"          # Portable SIMD (f32x8 / i32x8) on stable Rust
 bytemuck = "1"        # Casts &[u8] <-> &[f32]/&[f64] with alignment checks
+zlib-rs = "0.5"       # zlib/deflate in pure Rust (the format Minecraft uses for chunks)
 
 # Zstd needs to compile C code (zstd-sys), so it sits behind a feature:
 #   cargo build --release --features zstd

@@ -229,13 +229,14 @@ dependencies = [
 
 [[package]]
 name = "rustlib-native"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "bytemuck",
  "jni",
  "lz4_flex",
  "rayon",
  "wide",
+ "zlib-rs",
  "zstd",
 ]
 
@@ -415,6 +416,12 @@ name = "windows_x86_64_msvc"
 version = "0.42.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9aec5da331524158c6d1a4ac0ab1541149c0b9505fde06423b02f5ef0106b9f0"
+
+[[package]]
+name = "zlib-rs"
+version = "0.5.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "40990edd51aae2c2b6907af74ffb635029d5788228222c4bb811e9351c0caad3"
 
 [[package]]
 name = "zstd"

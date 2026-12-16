@@ -11,7 +11,9 @@ RustLib does nothing on its own: it is a dependency for mod developers. If a pla
 - **Noise generation:** 3D Perlin, 2D/3D Simplex and 3D Worley (cellular) noise, with fBm (1 to 8 octaves). The Perlin grid path uses SIMD; large grids are filled in parallel.
 - **Raycasting:** ray vs. a batch of AABBs (nearest hit) and Amanatides-Woo traversal over a voxel grid.
 - **AABB overlap queries:** one query box against thousands of boxes in a single call.
-- **Compression:** LZ4 block compression/decompression, plus Zstandard in builds compiled with the `zstd` cargo feature.
+- **Swept collision:** move a box against many boxes with vanilla-style axis resolution (Y, then X/Z) and get the movement that can actually be applied.
+- **Frustum culling:** test thousands of boxes against a view frustum in one call.
+- **Compression:** LZ4 block compression/decompression, zlib (the format Minecraft uses for chunks), plus Zstandard in builds compiled with the `zstd` cargo feature.
 - **Zero-copy data exchange:** all bulk functions work directly on direct `ByteBuffer`s (off-heap memory); nothing is copied and Rust never owns Java memory.
 - **Safe degradation:** if the native library cannot be loaded (unsupported platform, `-Drustlib.disable=true`, ...), the game keeps running and `RustLibAPI.isAvailable()` returns `false`, so your mod can fall back to Java code.
 - **Platforms:** Windows, Linux and macOS on x86_64 and aarch64.
@@ -77,7 +79,7 @@ src/main/java/dev/rustlib/   Java layer (Fabric mod)
   NativeBridge               OS/arch detection, extraction from the JAR + SHA-256 check, System.load, `native` methods
   RustLibAPI                 Public API (the only class other mods should use)
   RaycastResult              Result type of the raycast methods
-  NativeUnavailableException / NativeAccelerationException
+  NativeUnavailableException / RustLibException
 docs/API.md                  API reference
 ```
 

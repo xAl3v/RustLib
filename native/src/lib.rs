@@ -28,7 +28,7 @@ use raycast::RESULT_SIZE;
 use util::*;
 
 /// Must match `NativeBridge.EXPECTED_ABI`. Bump it if any signature/layout changes.
-const ABI_VERSION: jint = 1;
+const ABI_VERSION: jint = 2;
 
 const FEATURE_ZSTD: jint = 1;
 
@@ -244,7 +244,118 @@ pub extern "system" fn Java_dev_rustlib_NativeBridge_nativeAabbOverlaps(
     })
 }
 
+/// Swept collision: moves box (min/max) by (mx,my,mz) against N boxes, resolving Y, then X/Z like vanilla.
+/// Writes the applicable movement as 3 doubles at the start of `out` (>= RESULT_SIZE bytes) and returns
+/// the mask of blocked axes (bit0=x, bit1=y, bit2=z), or a negative error code.
+#[no_mangle]
+pub extern "system" fn Java_dev_rustlib_NativeBridge_nativeSweepAabb(
+    env: JNIEnv,
+    _c: JClass,
+    boxes: JByteBuffer,
+    count: jint,
+    min_x: jdouble,
+    min_y: jdouble,
+    min_z: jdouble,
+    max_x: jdouble,
+    max_y: jdouble,
+    max_z: jdouble,
+    mx: jdouble,
+    my: jdouble,
+    mz: jdouble,
+    out: JByteBuffer,
+) -> jint {
+    ffi(|| {
+        let b = [min_x, min_y, min_z, max_x, max_y, max_z];
+        let mv = [mx, my, mz];
+        if count < 0 || !all_finite(&b) || !all_finite(&mv) {
+            return Err(ERR_INVALID);
+        }
+        let (bx, o) = (Raw::get(&env, &boxes)?, Raw::get(&env, &out)?);
+        if o.len() < RESULT_SIZE || bx.overlaps(&o) {
+            return Err(ERR_INVALID);
+        }
+        let bytes = checked_bytes(count as usize, 48, bx.len())?;
+        let boxes = cast::<f64>(&bx.bytes()[..bytes])?;
+        let (res, mask) = aabb::sweep(boxes, b, mv);
+        let dst = cast_mut::<f64>(&mut o.bytes_mut()[..24])?;
+        dst.copy_from_slice(&res);
+        Ok(mask as jint)
+    })
+}
+
+/// Frustum culling: `planes` = 6 planes * 4 doubles (192 bytes), `out` = 1 byte per box.
+/// Returns the number of visible boxes, or a negative error code.
+#[no_mangle]
+pub extern "system" fn Java_dev_rustlib_NativeBridge_nativeFrustumCull(
+    env: JNIEnv,
+    _c: JClass,
+    boxes: JByteBuffer,
+    count: jint,
+    planes: JByteBuffer,
+    out: JByteBuffer,
+) -> jint {
+    ffi(|| {
+        if count < 0 {
+            return Err(ERR_INVALID);
+        }
+        let (bx, pl, o) = (Raw::get(&env, &boxes)?, Raw::get(&env, &planes)?, Raw::get(&env, &out)?);
+        if bx.overlaps(&o) || pl.overlaps(&o) {
+            return Err(ERR_INVALID);
+        }
+        let planes: [f64; 24] = {
+            let p = cast::<f64>(pl.bytes().get(..192).ok_or(ERR_INVALID)?)?;
+            p.try_into().map_err(|_| ERR_INVALID)?
+        };
+        if !all_finite(&planes) {
+            return Err(ERR_INVALID);
+        }
+        let bytes = checked_bytes(count as usize, 48, bx.len())?;
+        let boxes = cast::<f64>(&bx.bytes()[..bytes])?;
+        let out_bytes = checked_bytes(count as usize, 1, o.len())?;
+        Ok(aabb::frustum_cull(boxes, &planes, &mut o.bytes_mut()[..out_bytes]) as jint)
+    })
+}
+
 // ============================================================================ compression
+
+#[no_mangle]
+pub extern "system" fn Java_dev_rustlib_NativeBridge_nativeZlibMaxSize(_env: JNIEnv, _c: JClass, len: jint) -> jint {
+    ffi(|| {
+        if len < 0 {
+            return Err(ERR_INVALID);
+        }
+        i32::try_from(compress::zlib_max_size(len as usize)).map_err(|_| ERR_INVALID)
+    })
+}
+
+#[no_mangle]
+pub extern "system" fn Java_dev_rustlib_NativeBridge_nativeZlibCompress(
+    env: JNIEnv,
+    _c: JClass,
+    src: JByteBuffer,
+    src_len: jint,
+    dst: JByteBuffer,
+    level: jint,
+) -> jint {
+    ffi(|| {
+        let (s, d) = io_pair(&env, &src, src_len, &dst)?;
+        to_jint(compress::zlib_compress(s, d, level)?)
+    })
+}
+
+#[no_mangle]
+pub extern "system" fn Java_dev_rustlib_NativeBridge_nativeZlibDecompress(
+    env: JNIEnv,
+    _c: JClass,
+    src: JByteBuffer,
+    src_len: jint,
+    dst: JByteBuffer,
+) -> jint {
+    ffi(|| {
+        let (s, d) = io_pair(&env, &src, src_len, &dst)?;
+        to_jint(compress::zlib_decompress(s, d)?)
+    })
+}
 
 #[no_mangle]
 pub extern "system" fn Java_dev_rustlib_NativeBridge_nativeLz4MaxSize(_env: JNIEnv, _c: JClass, len: jint) -> jint {

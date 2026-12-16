@@ -37,7 +37,7 @@ import java.util.Locale;
  */
 public final class NativeBridge {
     /** Must match ABI_VERSION in native/src/lib.rs. */
-    static final int EXPECTED_ABI = 1;
+    static final int EXPECTED_ABI = 2;
 
     private static final String LIB_NAME = "rustlib";
     private static final Logger LOG = LoggerFactory.getLogger("RustLib");
@@ -210,7 +210,7 @@ public final class NativeBridge {
     //    pointers. The memory is released by Java's GC/Cleaner as usual.
     //  * Rust does not return objects or create global references: results are int/float or are written
     //    into a buffer supplied by Java. Nothing to close or free manually.
-    //  * Return values < 0 are error codes (see NativeAccelerationException).
+    //  * Return values < 0 are error codes (see RustLibException).
     //  * A buffer must not be modified from another thread while a native call is using it.
 
     static native int nativeAbiVersion();
@@ -256,4 +256,16 @@ public final class NativeBridge {
     static native int nativeZstdCompress(ByteBuffer src, int srcLen, ByteBuffer dst, int level);
 
     static native int nativeZstdDecompress(ByteBuffer src, int srcLen, ByteBuffer dst);
+
+    static native int nativeZlibMaxSize(int len);
+    static native int nativeZlibCompress(ByteBuffer src, int srcLen, ByteBuffer dst, int level);
+    static native int nativeZlibDecompress(ByteBuffer src, int srcLen, ByteBuffer dst);
+
+    /** Returns the blocked-axes mask (bit0=x, bit1=y, bit2=z); the resolved movement goes into {@code out}. */
+    static native int nativeSweepAabb(ByteBuffer boxes, int count, double minX, double minY, double minZ,
+                                      double maxX, double maxY, double maxZ,
+                                      double mx, double my, double mz, ByteBuffer out);
+
+    /** Returns the number of visible boxes; {@code planes} = 24 doubles, {@code out} = 1 byte per box. */
+    static native int nativeFrustumCull(ByteBuffer boxes, int count, ByteBuffer planes, ByteBuffer out);
 }
