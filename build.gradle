@@ -46,7 +46,9 @@ def cargoBuild = tasks.register('cargoBuild', Exec) {
     workingDir = file('native')
     commandLine 'cargo', 'build', '--release'
     inputs.dir('native/src')
+    inputs.dir('native/rustlib-kernels/src')
     inputs.file('native/Cargo.toml')
+    inputs.file('native/rustlib-kernels/Cargo.toml')
     outputs.file("native/target/release/${hostLib}")
 }
 

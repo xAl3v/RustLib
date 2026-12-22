@@ -13,12 +13,10 @@
 //! - "Structured" results (RaycastResult) are serialized into a caller-provided buffer:
 //!   this avoids NewObject/FindClass/GlobalRef, the typical source of leaks and JNI overhead.
 
-pub mod aabb;
-pub mod compress;
-pub mod noise;
-pub mod pool;
-pub mod raycast;
 pub mod util;
+
+// Pure compute code lives in the `rustlib-kernels` crate; this crate is only the JNI layer.
+pub use rustlib_kernels::{aabb, compress, noise, pool, raycast};
 
 use jni::objects::{JByteBuffer, JClass};
 use jni::sys::{jdouble, jfloat, jint, jstring};

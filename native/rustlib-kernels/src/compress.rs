@@ -1,7 +1,7 @@
 //! Binary block compression / decompression: LZ4 (always) and Zstd (`zstd` feature).
 //! Operates directly on DirectByteBuffer slices: zero intermediate copies.
 
-use crate::util::{ERR_BUFFER, ERR_DATA};
+use crate::error::{ERR_BUFFER, ERR_DATA};
 
 pub fn lz4_max_size(len: usize) -> usize {
     lz4_flex::block::get_maximum_output_size(len)
