@@ -10,3 +10,8 @@ pluginManagement {
 }
 
 rootProject.name = 'rustlib'
+
+// core    = Java code without Minecraft + the native engine
+// loaders = one module per mod loader (NeoForge and Forge will be added here)
+include 'core'
+include 'loaders:fabric'

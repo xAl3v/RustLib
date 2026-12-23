@@ -66,20 +66,22 @@ System properties:
 ## Project layout
 
 ```
-native/                      Native layer (Rust crate, cdylib "rustlib")
-  src/lib.rs                 JNI exports (the FFI boundary)
-  src/util.rs                catch_unwind, error codes, DirectByteBuffer access
-  src/noise.rs               3D Perlin (SIMD, 8 lanes), 2D/3D Simplex, 3D Worley, fBm, grid fill
-  src/raycast.rs             Ray vs. AABB (slabs) and Amanatides-Woo voxel traversal
-  src/aabb.rs                Batched AABB overlap queries
-  src/compress.rs            LZ4 (always) and Zstd (`zstd` feature)
-  src/pool.rs                Dedicated rayon thread pool
-src/main/java/dev/rustlib/   Java layer (Fabric mod)
-  RustLibMod                 Entrypoint: loads the native library in onInitialize
-  NativeBridge               OS/arch detection, extraction from the JAR + SHA-256 check, System.load, `native` methods
-  RustLibAPI                 Public API (the only class other mods should use)
-  RaycastResult              Result type of the raycast methods
-  NativeUnavailableException / RustLibException
+native/                      Native layer (Rust workspace)
+  src/lib.rs, src/util.rs    JNI crate (cdylib "rustlib"): JNI exports, catch_unwind, error codes, DirectByteBuffer access
+  rustlib-kernels/src/       Pure compute crate (no JNI):
+    noise.rs                 3D Perlin (SIMD, 8 lanes), 2D/3D Simplex, 3D Worley, fBm, grid fill
+    raycast.rs               Ray vs. AABB (slabs) and Amanatides-Woo voxel traversal
+    aabb.rs                  Batched AABB overlap, sweep and frustum culling
+    compress.rs              LZ4 and zlib (always), Zstd (`zstd` feature)
+    pool.rs                  Dedicated rayon thread pool
+core/                        Java code with no Minecraft dependency + the native binaries
+  src/main/java/dev/rustlib/
+    NativeBridge             OS/arch detection, extraction from the JAR + SHA-256 check, System.load, `native` methods
+    RustLibAPI               Public API (the only class other mods should use)
+    RaycastResult / SweepResult   Result types
+    NativeUnavailableException / RustLibException
+loaders/fabric/              Fabric module (its JAR is the one you publish)
+  src/main/java/dev/rustlib/RustLibMod   Entrypoint: loads the native library in onInitialize
 docs/API.md                  API reference
 ```
 
@@ -91,10 +93,12 @@ Prerequisites: a JDK 25, a Rust toolchain (`cargo`), and Gradle.
 cd native && cargo test                  # Rust tests (SIMD == scalar, raycast, LZ4, ...)
 gradle wrapper --gradle-version 9.2.0    # once, to generate the Gradle wrapper
 ./gradlew build                          # builds the Rust library for YOUR platform and packages it into the JAR
-./gradlew runClient                      # start a development client
+./gradlew :loaders:fabric:runClient      # start a development client
 ```
 
-On Windows use `.\gradlew.bat build` and `.\gradlew.bat runClient`.
+The JAR ends up in `loaders/fabric/build/libs/` (`rustlib-<version>+fabric-<minecraft series>.jar`).
+
+On Windows use `.\gradlew.bat build` and `.\gradlew.bat :loaders:fabric:runClient`.
 
 A local build contains the native library for your platform only. For releases, the multi-platform CI workflow (`.github/workflows/build.yml`) compiles Windows, Linux and macOS (x86_64 and aarch64) and packages a single JAR containing `natives/<os>-<arch>/<lib>` for every platform.
 
