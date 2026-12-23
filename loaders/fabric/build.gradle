@@ -45,9 +45,12 @@ tasks.named('jar') {
 }
 
 // The sources JAR also carries core's Java sources (never the native binaries).
-tasks.named('sourcesJar') {
-    from(core.sourceSets.main.allJava)
-    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+// (withType + configureEach does not depend on the task already existing: `java { withSourcesJar() }` below creates it)
+tasks.withType(Jar).configureEach {
+    if (name == 'sourcesJar') {
+        from(core.sourceSets.main.allJava)
+        duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    }
 }
 
 tasks.withType(JavaCompile).configureEach {
