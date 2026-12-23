@@ -1,0 +1,71 @@
+plugins {
+    id 'java-library'
+}
+
+base {
+    archivesName = 'rustlib-core'
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    // Provided by Minecraft at runtime (it ships slf4j); core itself does not bundle it.
+    compileOnly 'org.slf4j:slf4j-api:2.0.16'
+}
+
+// ----------------------------------------------------------------------------------------
+// Native library (Rust)
+//
+//  * Local development:  `./gradlew build`  compiles native/ with `cargo` for YOUR platform and
+//    puts it in the resources at  natives/<os>-<arch>/<lib>.
+//  * Multi-platform release: CI builds each target and places the binaries in
+//    native-dist/natives/<os>-<arch>/<lib>; then run `./gradlew build -PskipNative`.
+//
+//  Platform identifiers (must match NativeBridge.java):
+//    linux-x86_64 | linux-aarch64 | windows-x86_64 | windows-aarch64 | macos-x86_64 | macos-aarch64
+// ----------------------------------------------------------------------------------------
+def osName   = System.getProperty('os.name').toLowerCase()
+def archName = System.getProperty('os.arch').toLowerCase()
+def hostOs   = (osName.contains('mac') || osName.contains('darwin')) ? 'macos' : osName.contains('win') ? 'windows' : 'linux'
+def hostArch = (archName in ['aarch64', 'arm64']) ? 'aarch64' : 'x86_64'
+def hostLib  = hostOs == 'windows' ? 'rustlib.dll' : hostOs == 'macos' ? 'librustlib.dylib' : 'librustlib.so'
+def nativeDir = rootProject.file('native')
+def generatedRes = layout.buildDirectory.dir('generated/natives-res')
+
+def cargoBuild = tasks.register('cargoBuild', Exec) {
+    group = 'build'
+    description = 'Builds the Rust library (cargo build --release) for the current platform'
+    workingDir = nativeDir
+    commandLine 'cargo', 'build', '--release'
+    inputs.dir(new File(nativeDir, 'src'))
+    inputs.dir(new File(nativeDir, 'rustlib-kernels/src'))
+    inputs.file(new File(nativeDir, 'Cargo.toml'))
+    inputs.file(new File(nativeDir, 'rustlib-kernels/Cargo.toml'))
+    outputs.file(new File(nativeDir, "target/release/${hostLib}"))
+}
+
+def stageHostNative = tasks.register('stageHostNative', Copy) {
+    dependsOn cargoBuild
+    from(new File(nativeDir, "target/release/${hostLib}"))
+    into generatedRes.map { it.dir("natives/${hostOs}-${hostArch}") }
+}
+
+sourceSets.main.resources.srcDir generatedRes                  // locally built binary
+sourceSets.main.resources.srcDir rootProject.file('native-dist') // binaries for all platforms (CI)
+
+tasks.named('processResources') {
+    if (!project.hasProperty('skipNative')) {
+        dependsOn stageHostNative
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    it.options.release = 25
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_25
+    targetCompatibility = JavaVersion.VERSION_25
+}
