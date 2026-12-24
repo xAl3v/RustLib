@@ -1,0 +1,27 @@
+name: Feature or loader request
+description: Suggest a new API function, a new loader or a new Minecraft version
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What kind of request is it?
+      options:
+        - New API function / native kernel
+        - Support for another loader
+        - Support for another Minecraft version
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: need
+    attributes:
+      label: What do you need, and what for?
+      description: Describe the problem you want to solve (for example "culling 50,000 boxes per frame in my mod"), not only the solution.
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Details
+      description: For a loader or Minecraft version request, say the exact versions you need.

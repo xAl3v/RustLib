@@ -24,7 +24,7 @@ RustLib does nothing on its own: it is a dependency for mod developers. If a pla
 - Fabric Loader (and a Minecraft version matching `fabric.mod.json`)
 - Java 25
 
-Only Fabric is supported for now. Forge and NeoForge ports are planned.
+Only Fabric is supported for now (Alpha). NeoForge and Forge are planned. See the full [support status table](docs/SUPPORT.md) for every loader and Minecraft version.
 
 ## Limitations
 
