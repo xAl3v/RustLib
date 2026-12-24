@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Support status (loaders and Minecraft versions)
+    url: https://github.com/xAl3v/RustLib/blob/main/docs/SUPPORT.md
+    about: Check here whether your loader and Minecraft version are supported before opening an issue.
