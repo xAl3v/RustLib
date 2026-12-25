@@ -4,7 +4,7 @@ What works on which loader and Minecraft version. This table is the source of tr
 
 | Loader | Minecraft | Java | Status | Tested in game | Notes |
 |---|---|---|---|---|---|
-| Fabric | 26.1.x | 25 | **Alpha** | No | Built and unit-tested by CI on 5 platforms; the JAR layout is checked. Nobody has run it in the game yet. |
+| Fabric | 26.1.x | 25 | **Alpha** | Yes (Windows x86_64 only) | Built and unit-tested by CI on 5 platforms. Release 0.2.0 was run in the game on Windows x86_64 (Minecraft 26.1, Fabric Loader 0.20.1, Java 25): the native engine loaded (`RustLib ready`, with zstd) and a world ran normally. This only proves that it loads: no mod has called the API in the game yet. The Linux, macOS and ARM binaries have not been run in the game. |
 | Quilt | 26.1.x | 25 | Considering | No | Quilt loads Fabric mods, so the Fabric JAR may work. Not tested. |
 | NeoForge | 26.1.x | 25 | Planned | No | Next loader: a `loaders/neoforge` module. |
 | Forge | 26.1.x | 25 | Planned | No | After NeoForge. |
@@ -26,7 +26,8 @@ What works on which loader and Minecraft version. This table is the source of tr
 | **Considering** | Possible, no commitment. |
 | **Unsupported** | Not supported and not planned. |
 
-"Tested in game" is only changed to **Yes** when a person has actually run that loader and Minecraft version and
+"Tested in game" is **Partly** when an older release was run in the game but the current one was not. It is only
+changed to **Yes** when a person has actually run the current release on that loader and Minecraft version and
 the log shows `RustLib ready`. CI passing does not count.
 
 ## Reporting a problem
