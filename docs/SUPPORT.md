@@ -6,7 +6,7 @@ What works on which loader and Minecraft version. This table is the source of tr
 |---|---|---|---|---|---|
 | Fabric | 26.1.x | 25 | **Alpha** | Yes (Windows x86_64 only) | Built and unit-tested by CI on 5 platforms. Release 0.2.0 was run in the game on Windows x86_64 (Minecraft 26.1, Fabric Loader 0.20.1, Java 25): the native engine loaded (`RustLib ready`, with zstd) and a world ran normally. This only proves that it loads: no mod has called the API in the game yet. The Linux, macOS and ARM binaries have not been run in the game. |
 | Quilt | 26.1.x | 25 | Considering | No | Quilt loads Fabric mods, so the Fabric JAR may work. Not tested. |
-| NeoForge | 26.1.x | 25 | Planned | No | Next loader: a `loaders/neoforge` module. |
+| NeoForge | 26.1.x | 25 | In development | No | The `loaders/neoforge` module is built by CI (NeoForge 26.1.2.71). Not run in the game yet. |
 | Forge | 26.1.x | 25 | Planned | No | After NeoForge. |
 | Fabric / NeoForge / Forge | 1.21.x | 21 | Considering | No | Needs the core to compile for an older Java. |
 | Fabric / Forge | 1.18 to 1.20.4 | 17 | Considering | No | |

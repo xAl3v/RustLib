@@ -12,8 +12,9 @@ A release is a Git tag. The JAR always comes from CI, never from a local build.
    ```
 3. **Wait for the `release` workflow** (Actions tab). It runs the same build and tests as every push, checks that
    the tag matches `mod_version`, and creates a **draft** Release with:
-   - `rustlib-<version>+fabric-<minecraft series>.jar`  (the one to publish)
-   - `rustlib-<version>+fabric-<minecraft series>-sources.jar`
+   - `rustlib-<version>+fabric-<minecraft series>.jar`  (the Fabric/Quilt one to publish)
+   - `rustlib-<version>+neoforge-<minecraft series>.jar`  (the NeoForge one to publish)
+   - a `-sources.jar` for each of them
    - `SHA256SUMS.txt`
 4. **Write the notes** in the draft (Releases page): *Added / Changed / Fixed / Notes*, with **Breaking** changes
    highlighted. GitHub pre-fills a list of merged pull requests.
