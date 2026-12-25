@@ -1,0 +1,24 @@
+modLoader="javafml"
+loaderVersion="[1,)"
+license="LGPL-3.0-only"
+issueTrackerURL="https://github.com/xAl3v/RustLib/issues"
+
+[[mods]]
+modId="rustlib"
+version="${version}"
+displayName="RustLib"
+description='''Base library: a native Rust engine (noise, raycast/AABB, compression) with a Java API for other mods.'''
+
+[[dependencies.rustlib]]
+modId="neoforge"
+type="required"
+versionRange="[26.1,)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.rustlib]]
+modId="minecraft"
+type="required"
+versionRange="[26.1,)"
+ordering="NONE"
+side="BOTH"
