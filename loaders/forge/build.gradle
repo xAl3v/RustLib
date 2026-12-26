@@ -1,0 +1,79 @@
+plugins {
+    id 'java'
+    // ForgeGradle 7: the official Forge plugin (same version range as the Forge MDK).
+    id 'net.minecraftforge.gradle' version "${forgegradle_version}"
+}
+
+// core must be configured first: this module packs its classes and resources into the JAR.
+evaluationDependsOn(':core')
+
+// File name: rustlib-<version>+forge-<minecraft series>.jar   (the mod version stays plain, e.g. 0.2.0)
+version = "${project.mod_version}+forge-${project.minecraft_series}"
+
+base {
+    archivesName = project.archives_base_name
+}
+
+minecraft {
+    runs {
+        configureEach {
+            workingDir = layout.projectDirectory.dir('run')
+            systemProperty 'eventbus.api.strictRuntimeChecks', 'true'
+        }
+        register('client')
+        register('server') {
+            args '--nogui'
+        }
+    }
+}
+
+repositories {
+    minecraft.mavenizer(it)
+    maven fg.forgeMaven
+    maven fg.minecraftLibsMaven
+    mavenCentral()
+}
+
+dependencies {
+    // Must match minecraft_version (see https://files.minecraftforge.net).
+    implementation minecraft.dependency("net.minecraftforge:forge:${project.forge_version}")
+    // Compile and dev-run against core. In the published JAR core is merged in (see `jar` below).
+    implementation project(':core')
+}
+
+// Fill the ${version} placeholder of mods.toml with the plain mod version.
+tasks.named('processResources') {
+    inputs.property 'modVersion', project.mod_version
+    filesMatching('META-INF/mods.toml') {
+        expand 'version': inputs.properties.modVersion
+    }
+}
+
+def core = project(':core')
+
+// One JAR with everything: this loader's classes + core's classes + the native binaries.
+tasks.named('jar') {
+    from(core.sourceSets.main.output)
+    // Include the licenses inside the JAR (a practical requirement of the LGPL and of third-party notices)
+    from(rootProject.files('LICENSE', 'COPYING', 'THIRD_PARTY_NOTICES.md'))
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+}
+
+// The sources JAR also carries core's Java sources (never the native binaries).
+tasks.withType(Jar).configureEach {
+    if (name == 'sourcesJar') {
+        from(core.sourceSets.main.allJava)
+        duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    it.options.release = 25
+    it.options.encoding = 'UTF-8'
+}
+
+java {
+    withSourcesJar()
+    sourceCompatibility = JavaVersion.VERSION_25
+    targetCompatibility = JavaVersion.VERSION_25
+}

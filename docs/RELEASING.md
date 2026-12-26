@@ -14,8 +14,8 @@ A release is a Git tag. The JAR always comes from CI, never from a local build.
    the tag matches `mod_version`, and creates a **draft** Release with:
    - `rustlib-<version>+fabric-<minecraft series>.jar`  (the Fabric/Quilt one to publish)
    - `rustlib-<version>+neoforge-<minecraft series>.jar`  (the NeoForge one to publish)
-   - `rustlib-<version>+<minecraft series>.jar`  (the universal one: Fabric, Quilt and NeoForge in a single file;
-     it will also carry Forge once that module exists)
+   - `rustlib-<version>+forge-<minecraft series>.jar`  (the Forge one to publish)
+   - `rustlib-<version>+<minecraft series>.jar`  (the universal one: Fabric, Quilt, NeoForge and Forge in a single file)
    - a `-sources.jar` for each of them
    - `SHA256SUMS.txt`
 4. **Write the notes** in the draft (Releases page): *Added / Changed / Fixed / Notes*, with **Breaking** changes
