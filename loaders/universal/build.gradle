@@ -1,7 +1,7 @@
 // Universal JAR: one file that carries every loader's entry point.
 //
 // It is built by merging the JARs of the loader modules. Each loader reads only its own metadata file
-// (fabric.mod.json for Fabric and Quilt, META-INF/neoforge.mods.toml for NeoForge, and later
+// (fabric.mod.json for Fabric and Quilt, META-INF/neoforge.mods.toml for NeoForge and
 // META-INF/mods.toml for Forge) and loads only the entry class that file names, so the entry classes of the
 // other loaders are never loaded. The core classes and the native binaries are identical in every loader JAR
 // and are stored once.
@@ -10,7 +10,7 @@ plugins {
 }
 
 // The loader modules must be configured first: this module reads their `jar` tasks.
-def loaderModules = [':loaders:fabric', ':loaders:neoforge']
+def loaderModules = [':loaders:fabric', ':loaders:neoforge', ':loaders:forge']
 loaderModules.each { evaluationDependsOn(it) }
 
 // File name: rustlib-<version>+<minecraft series>.jar   (no loader in the name)
@@ -20,8 +20,10 @@ version = "${project.mod_version}+${project.minecraft_series}"
 def requiredEntries = [
         'fabric.mod.json',
         'META-INF/neoforge.mods.toml',
+        'META-INF/mods.toml',
         'dev/rustlib/RustLibMod.class',
         'dev/rustlib/RustLibNeoForge.class',
+        'dev/rustlib/RustLibForge.class',
         'dev/rustlib/RustLibAPI.class',
         'dev/rustlib/NativeBridge.class',
         'LICENSE',
