@@ -4,10 +4,10 @@ What works on which loader and Minecraft version. This table is the source of tr
 
 | Loader | Minecraft | Java | Status | Tested in game | Notes |
 |---|---|---|---|---|---|
-| Fabric | 26.1.x | 25 | **Alpha** | Yes (Windows x86_64 only) | Built and unit-tested by CI on 5 platforms. Release 0.2.0 was run in the game on Windows x86_64 (Minecraft 26.1, Fabric Loader 0.20.1, Java 25): the native engine loaded (`RustLib ready`, with zstd) and a world ran normally. This only proves that it loads: no mod has called the API in the game yet. The Linux, macOS and ARM binaries have not been run in the game. A later test with a newer CI build was blocked by Windows App Control on the same PC (see *Known issues*). |
-| Quilt | 26.1.x | 25 | Considering | No | Quilt loads Fabric mods, so the Fabric JAR may work. Not tested. |
-| NeoForge | 26.1.x | 25 | In development | Partly | The `loaders/neoforge` module is built by CI against NeoForge 26.1.2.71. In the game (Windows x86_64, NeoForge 26.4.1.5-beta, Minecraft 26.4.1) the mod is detected and its entrypoint runs, but the native library was blocked by Windows App Control (see *Known issues*), so `RustLib ready` has not been seen yet. |
-| Forge | 26.1.x | 25 | In development | No | The `loaders/forge` module is built by CI against Forge 26.1.2-64.1.8 (ForgeGradle 7). Not run in the game yet. |
+| Fabric | 26.1.x | 25 | **Alpha** | Yes (Windows x86_64 only) | Built and unit-tested by CI on 5 platforms. The universal JAR 0.2.0 was run in the game on Windows x86_64 (Minecraft 26.1, Fabric Loader 0.20.1, Java 25): the native engine loaded (`RustLib ready`, with zstd). This only proves that it loads: no mod has called the API in the game yet. The Linux, macOS and ARM binaries have not been run in the game. |
+| Quilt | 26.1.x | 25 | **Alpha** | Yes (Windows x86_64 only) | Quilt runs the Fabric entrypoint of the same JAR. The universal JAR 0.2.0 was run on Quilt Loader 0.30.2 with Minecraft 26.1.2: `RustLib ready`. On Minecraft 26.4 Quilt Loader 0.30.1 refused to start (see *Known issues*). |
+| NeoForge | 26.1.x | 25 | **Alpha** | Yes (Windows x86_64 only) | Built by CI against NeoForge 26.1.2.71. The universal JAR 0.2.0 was run on NeoForge 26.4.1.5-beta (Minecraft 26.4.1): `RustLib ready`. |
+| Forge | 26.1.x | 25 | **Alpha** | Yes (Windows x86_64 only) | Built by CI against Forge 26.1.2-64.1.8. The universal JAR 0.2.0 was run on Forge 68.0.2 (Minecraft 26.4.1): `RustLib ready`. |
 | Fabric / NeoForge / Forge | 1.21.x | 21 | Considering | No | Needs the core to compile for an older Java. |
 | Fabric / Forge | 1.18 to 1.20.4 | 17 | Considering | No | |
 | Fabric / Forge | 1.7 to 1.16 | 8 | Considering | No | Needs a Java 8 compatible core. Long term. |
@@ -44,7 +44,14 @@ RustLib running in degraded mode (FAILED)
 The game keeps running and `RustLibAPI.isAvailable()` returns `false`: the accelerated functions are simply not
 available, so mods that use RustLib must handle that case. Turning Smart App Control off avoids it, but Microsoft
 does not let it be turned back on without reinstalling Windows (as far as we know), so we do not recommend it just
-to try a mod. The real fix is to sign the DLL in CI; this is planned and not done yet.
+to try a mod. The real fix is to sign the DLL, which is not done: the SignPath Foundation declined the application
+(the project does not have enough reputation yet) and other options are being evaluated. The block is not
+consistent: the same PC blocked the DLL on 2026-12-26 and loaded it on 2026-12-27, and the cause of the
+difference is not known.
+
+**Fabric and Quilt only accept Minecraft 26.1.x.** Their metadata asks for `~26.1`, so Quilt Loader stops on
+Minecraft 26.4 with `RustLib requires version [26.1, 26.2-) of minecraft`. NeoForge and Forge accept 26.1 and
+newer. This is only metadata: the core does not use Minecraft classes.
 
 ## Reporting a problem
 
