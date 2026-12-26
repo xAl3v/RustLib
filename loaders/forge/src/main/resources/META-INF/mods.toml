@@ -1,5 +1,5 @@
 modLoader="javafml"
-loaderVersion="[64,)"
+loaderVersion="[62,)"
 license="LGPL-3.0-only"
 issueTrackerURL="https://github.com/xAl3v/RustLib/issues"
 
@@ -13,13 +13,13 @@ description='''Base library: a native Rust engine (noise, raycast/AABB, compress
 [[dependencies.rustlib]]
 modId="forge"
 mandatory=true
-versionRange="[64,)"
+versionRange="[62,)"
 ordering="NONE"
 side="BOTH"
 
 [[dependencies.rustlib]]
 modId="minecraft"
 mandatory=true
-versionRange="[26.1.2,)"
+versionRange="[26.1,)"
 ordering="NONE"
 side="BOTH"
