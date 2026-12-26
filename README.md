@@ -112,6 +112,16 @@ RustLib is distributed under the **GNU LGPL v3.0** (`LICENSE`; the GPL v3 text i
 - If you modify RustLib and distribute the result, your changes must be published under the LGPLv3, linking to this repository and stating what you changed.
 - The **name "RustLib" and its logo are not licensed** by the LGPL: no permission is granted to use them to name or promote derived projects.
 
+## Code signing policy
+
+**Status: the Windows native library (`rustlib.dll`) is not code-signed yet.** On Windows PCs where Smart App Control is active it can be blocked (see [known issues](docs/SUPPORT.md#known-issues)). RustLib is applying for free code signing from the [SignPath Foundation](https://signpath.org). Until that is approved nothing is signed, and the text below describes the policy that will apply.
+
+- **Which files:** only binaries built by the GitHub Actions workflows of this repository (`.github/workflows/`) from a version tag are signed. Nothing built on a personal computer is ever signed.
+- **Roles:** authors, reviewers and approvers are the maintainer, [xAl3v](https://github.com/xAl3v). Every signing request is approved by hand.
+- **Privacy:** RustLib has no networking code and collects no data. It will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it.
+
+Once approved this section will also say: *Free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org).*
+
 ## Memory safety / FFI summary
 
 - No panic crosses the FFI boundary: every exported function runs inside `catch_unwind` and returns an error code (`panic = "unwind"` is mandatory).
