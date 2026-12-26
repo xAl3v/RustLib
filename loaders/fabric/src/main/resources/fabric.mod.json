@@ -10,8 +10,8 @@
     "main": ["dev.rustlib.RustLibMod"]
   },
   "depends": {
-    "fabricloader": ">=0.19.3",
-    "minecraft": "~26.1",
+    "fabricloader": ">=0.18.4",
+    "minecraft": ">=26.1",
     "java": ">=25"
   }
 }
