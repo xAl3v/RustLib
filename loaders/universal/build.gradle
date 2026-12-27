@@ -13,8 +13,8 @@ plugins {
 def loaderModules = [':loaders:fabric', ':loaders:neoforge', ':loaders:forge']
 loaderModules.each { evaluationDependsOn(it) }
 
-// File name: rustlib-<version>+<minecraft series>.jar   (no loader in the name)
-version = "${project.mod_version}+${project.minecraft_series}"
+// File name: rustlib-<version>.jar   (no loader and no Minecraft version in the name)
+version = project.mod_version
 
 // Files that must be present in the universal JAR (checked after it is built).
 def requiredEntries = [

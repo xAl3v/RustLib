@@ -7,8 +7,8 @@ plugins {
 // core must be configured first: this module packs its classes and resources into the JAR.
 evaluationDependsOn(':core')
 
-// File name: rustlib-<version>+neoforge-<minecraft series>.jar   (the mod version stays plain, e.g. 0.2.0)
-version = "${project.mod_version}+neoforge-${project.minecraft_series}"
+// File name: rustlib-<version>+neoforge.jar   (e.g. rustlib-0.3.0-beta.1+neoforge.jar)
+version = "${project.mod_version}+neoforge"
 
 base {
     archivesName = project.archives_base_name
