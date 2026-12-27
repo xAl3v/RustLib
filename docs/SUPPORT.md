@@ -4,15 +4,15 @@ What works on which loader and Minecraft version. This table is the source of tr
 
 | Loader | Minecraft | Java | Status | Tested in game | Notes |
 |---|---|---|---|---|---|
-| Fabric | 26.1.x | 25 | **Alpha** | Yes (Windows x86_64 only) | Built and unit-tested by CI on 5 platforms. The universal JAR 0.2.0 was run in the game on Windows x86_64 (Minecraft 26.1, Fabric Loader 0.20.1, Java 25): the native engine loaded (`RustLib ready`, with zstd). This only proves that it loads: no mod has called the API in the game yet. The Linux, macOS and ARM binaries have not been run in the game. |
-| Quilt | 26.1.x | 25 | **Alpha** | Yes (Windows x86_64 only) | Quilt runs the Fabric entrypoint of the same JAR. The universal JAR 0.2.0 was run on Quilt Loader 0.30.2 with Minecraft 26.1.2: `RustLib ready`. On Minecraft 26.4 Quilt Loader 0.30.1 refused to start because of the old `~26.1` metadata; the range is now `>=26.1` and has not been run again. |
-| NeoForge | 26.1.x | 25 | **Alpha** | Yes (Windows x86_64 only) | Built by CI against NeoForge 26.1.2.71. The universal JAR 0.2.0 was run on NeoForge 26.4.1.5-beta (Minecraft 26.4.1): `RustLib ready`. |
-| Forge | 26.1.x | 25 | **Alpha** | Yes (Windows x86_64 only) | Built by CI against Forge 26.1.2-64.1.8. The universal JAR 0.2.0 was run on Forge 68.0.2 (Minecraft 26.4.1): `RustLib ready`. |
+| Fabric | 26.1 and newer | 25 | **Alpha** | Yes (Windows x86_64 only) | Built and unit-tested by CI on 5 platforms. The universal JAR 0.2.0 printed `RustLib ready` (with zstd) on Fabric Loader 0.20.1 with Minecraft 26.1 (Fabric API 0.155.5) and with Minecraft 26.4.1 (Fabric API 0.170.1). This only proves that it loads: no mod has called the API in the game yet. The Linux, macOS and ARM binaries have not been run in the game. Not tested: Fabric Loader 0.18.x and 0.19.x. |
+| Quilt | 26.1 and newer | 25 | **Alpha** | Yes (Windows x86_64 only) | Quilt runs the Fabric entrypoint of the same JAR. `RustLib ready` on Quilt Loader 0.30.2 with Minecraft 26.1, 26.1.2 and 26.3, and on Quilt Loader 0.30.1 with Minecraft 26.4.1. Quilt Loader 0.26.2 cannot start Minecraft 26.x at all (see *Known issues*). |
+| NeoForge | 26.1 and newer | 25 | **Alpha** | Yes (Windows x86_64 only) | Built by CI against NeoForge 26.1.2.71. `RustLib ready` on NeoForge 26.1.0.19-beta (Minecraft 26.1) and on 26.4.1.5-beta and 26.4.1.7-beta (Minecraft 26.4.1). |
+| Forge | 26.1 and newer | 25 | **Alpha** | Yes (Windows x86_64 only) | Built by CI against Forge 26.1.2-64.1.8. `RustLib ready` on Forge 62.0.9 (Minecraft 26.1) and on Forge 68.0.2 (Minecraft 26.4.1). Not tested: Forge 63 to 67. |
 | Fabric / NeoForge / Forge | 1.21.x | 21 | Considering | No | Needs the core to compile for an older Java. |
 | Fabric / Forge | 1.18 to 1.20.4 | 17 | Considering | No | |
 | Fabric / Forge | 1.7 to 1.16 | 8 | Considering | No | Needs a Java 8 compatible core. Long term. |
 
-`26.1.x` is the series that is built against. The metadata also accepts newer Minecraft releases (see *Known issues*); the *Notes* column lists what was actually run.
+`26.1` is the series that is built against. The metadata also accepts newer Minecraft releases (see *Known issues*); the *Notes* column lists what was actually run.
 
 ## Status meanings
 
@@ -47,13 +47,16 @@ does not let it be turned back on without reinstalling Windows (as far as we kno
 to try a mod. The real fix is to sign the DLL, which is not done: the SignPath Foundation declined the application
 (the project does not have enough reputation yet) and other options are being evaluated. The block is not
 consistent: the same PC blocked the DLL on 2026-12-26 and loaded it on 2026-12-27, and the cause of the
-difference is not known.
+difference is not known. Smart App Control was set to On on the test PC.
 
-**Newer and older Minecraft versions than the tested ones.** The metadata of every loader asks for Minecraft 26.1 or newer
+**Old Quilt Loader versions cannot run Minecraft 26.x.** Quilt Loader 0.26.2 stops before any mod is loaded with
+`Unsupported class file major version 69` (Minecraft 26.x is compiled for Java 25 and that loader's class reader does
+not know that version). Use Quilt Loader 0.30 or newer; 0.30.1 and 0.30.2 were tested.
+
+**Minecraft versions other than the tested ones.** The metadata of every loader asks for Minecraft 26.1 or newer
 (Fabric Loader 0.18.4 or newer, NeoForge 26.1 or newer, Forge 62 or newer). The core does not use Minecraft classes, but
-a later Minecraft release can still change a loader's entrypoint API, so only the combinations in the table with
-*Yes* are known to work. Until 2026-12-27 the Fabric and Quilt metadata asked for `~26.1`, which made Quilt Loader stop on
-Minecraft 26.4.
+a later Minecraft release can still change a loader's entrypoint API, so only the combinations in the table are known to
+work. The tested range is Minecraft 26.1 (oldest) to 26.4.1 (newest at the time of testing).
 
 ## Reporting a problem
 
