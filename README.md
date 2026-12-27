@@ -24,7 +24,7 @@ RustLib does nothing on its own: it is a dependency for mod developers. If a pla
 - Fabric Loader (and a Minecraft version matching `fabric.mod.json`)
 - Java 25
 
-Fabric is supported (Alpha), NeoForge and Forge are in development. See the full [support status table](docs/SUPPORT.md) for every loader and Minecraft version.
+Fabric, Quilt, NeoForge and Forge are supported (Beta) on Minecraft 26.1 and newer, with one universal JAR for all of them. See the full [support status table](docs/SUPPORT.md) for every loader and Minecraft version.
 
 ## Limitations
 
@@ -96,7 +96,7 @@ gradle wrapper --gradle-version 9.2.0    # once, to generate the Gradle wrapper
 ./gradlew :loaders:fabric:runClient      # start a development client
 ```
 
-The JAR ends up in `loaders/fabric/build/libs/` (`rustlib-<version>+fabric-<minecraft series>.jar`).
+The JAR ends up in `loaders/fabric/build/libs/` (`rustlib-<version>+fabric.jar`); the universal JAR is built by `:loaders:universal:build` into `loaders/universal/build/libs/`.
 
 On Windows use `.\gradlew.bat build` and `.\gradlew.bat :loaders:fabric:runClient`.
 

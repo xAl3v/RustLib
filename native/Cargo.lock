@@ -229,7 +229,7 @@ dependencies = [
 
 [[package]]
 name = "rustlib-kernels"
-version = "0.2.0"
+version = "0.3.0-beta.1"
 dependencies = [
  "bytemuck",
  "lz4_flex",
@@ -241,7 +241,7 @@ dependencies = [
 
 [[package]]
 name = "rustlib-native"
-version = "0.2.0"
+version = "0.3.0-beta.1"
 dependencies = [
  "bytemuck",
  "jni",

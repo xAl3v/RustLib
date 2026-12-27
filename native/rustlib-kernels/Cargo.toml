@@ -1,6 +1,6 @@
 [package]
 name = "rustlib-kernels"
-version = "0.2.0"
+version = "0.3.0-beta.1"
 edition = "2021"
 description = "Pure compute kernels for RustLib (noise, raycasting, collisions, compression). No JNI."
 license = "LGPL-3.0-only"
