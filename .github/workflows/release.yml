@@ -37,9 +37,14 @@ jobs:
           name: rustlib-jar
           path: dist
 
-      - name: Checksums
+      - name: Collect the JARs and write checksums
         run: |
-          cd dist
+          # The artifact keeps the loaders/<name>/build/libs/ folders: flatten them.
+          mkdir release-files
+          find dist -type f -name '*.jar' -exec cp {} release-files/ \;
+          ls -l release-files
+          test "$(ls release-files/*.jar | wc -l)" -ge 4
+          cd release-files
           sha256sum *.jar > SHA256SUMS.txt
           cat SHA256SUMS.txt
 
@@ -50,7 +55,7 @@ jobs:
           flags=""
           # 0.x versions are alpha/beta: mark them as pre-releases.
           case "$GITHUB_REF_NAME" in v0.*) flags="--prerelease" ;; esac
-          gh release create "$GITHUB_REF_NAME" dist/* \
+          gh release create "$GITHUB_REF_NAME" release-files/* \
             --draft $flags \
             --title "RustLib ${GITHUB_REF_NAME#v}" \
             --generate-notes
