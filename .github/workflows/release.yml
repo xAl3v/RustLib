@@ -1,10 +1,10 @@
 name: release
 
-# Pushing a version tag (for example v0.3.0) builds everything and creates a DRAFT GitHub Release
+# Pushing a version tag (for example v0.3.0 or v0.3.0-beta.1) builds everything and creates a DRAFT GitHub Release
 # with the JARs attached. Review the notes, then press "Publish release". See docs/RELEASING.md.
 on:
   push:
-    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+    tags: ['v[0-9]+.[0-9]+.[0-9]+', 'v[0-9]+.[0-9]+.[0-9]+-*']
 
 permissions:
   contents: read
