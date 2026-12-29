@@ -3,6 +3,16 @@
 Versions follow `MAJOR.MINOR.PATCH` with an optional pre-release suffix (`-alpha.N`, `-beta.N`). The file names do
 not contain the Minecraft version: see [docs/SUPPORT.md](docs/SUPPORT.md) for what is supported and tested.
 
+## Unreleased
+
+### Added
+- `examples/RustLibDemo.java`: a runnable program that uses every function of the API and checks the results.
+- API guide: "Getting started in 5 minutes", dependency declarations for Fabric/Quilt, NeoForge and Forge, a "Common mistakes" table, and new recipes (swept collision, frustum culling, zlib, per-thread buffers, optional dependency wrapper).
+
+### Changed
+- Documentation (README and API guide) no longer describes RustLib as Fabric-only.
+- Javadoc added for the noise sampling and Zstandard methods; internal native names removed from it.
+
 ## 0.3.0-beta.1 (Beta)
 
 The first Beta. Before this, 0.2.0 was an Alpha for Fabric only.

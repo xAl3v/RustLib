@@ -63,6 +63,10 @@ public final class RustLibAPI {
     /** Text with the loaded version or the reason why the engine is unavailable. */
     public static String status() { return NativeBridge.statusMessage(); }
 
+    /**
+     * Is Zstandard compression usable? {@code true} only if the engine is available <i>and</i> the native library was
+     * built with the {@code zstd} feature. Check this before calling {@link #zstdCompress} / {@link #zstdDecompress}.
+     */
     public static boolean isZstdAvailable() { return isAvailable() && NativeBridge.hasZstd(); }
 
     /**
@@ -96,12 +100,24 @@ public final class RustLibAPI {
 
     // -------------------------------------------------------------------------------------- noise
 
-    /** 3D Perlin at a single point (native_sample_noise_3d). For many points use {@link #fillNoise}. */
+    /**
+     * 3D Perlin noise at a single point, in [-1, 1]. Every call crosses JNI, so for many points use
+     * {@link #fillNoise} instead.
+     *
+     * @throws NativeUnavailableException if the native engine is not available
+     */
     public static float sampleNoise3D(float x, float y, float z, int seed) {
         NativeBridge.require();
         return NativeBridge.nativeSampleNoise3D(x, y, z, seed);
     }
 
+    /**
+     * Noise of the given type at a single point (no fBm). {@code SIMPLEX_2D} ignores {@code z}. For many points use
+     * {@link #fillNoise}.
+     *
+     * @throws NullPointerException       if {@code type} is null
+     * @throws NativeUnavailableException if the native engine is not available
+     */
     public static float sampleNoise(NoiseType type, float x, float y, float z, int seed) {
         NativeBridge.require();
         return NativeBridge.nativeSampleNoise(type.id, x, y, z, seed);
@@ -132,7 +148,7 @@ public final class RustLibAPI {
     // ------------------------------------------------------------------------- collisions / raycast
 
     /**
-     * Ray against {@code count} AABBs (native_raycast_aabb). The direction does not need to be normalized.
+     * Ray against {@code count} AABBs. The direction does not need to be normalized.
      * Returns the nearest box at a distance &lt;= {@code maxDistance}.
      */
     public static RaycastResult raycastAabb(ByteBuffer boxes, int count,
@@ -217,6 +233,10 @@ public final class RustLibAPI {
         return check(NativeBridge.nativeZstdCompress(src, srcLength, dst, level), "zstdCompress");
     }
 
+    /**
+     * Decompresses a Zstandard frame; {@code dst} must be able to hold the original size. Returns the bytes written.
+     * Requires a build with the {@code zstd} feature ({@link #isZstdAvailable()}).
+     */
     public static int zstdDecompress(ByteBuffer src, int srcLength, ByteBuffer dst) {
         checkPair(src, srcLength, dst);
         NativeBridge.require();

@@ -1,6 +1,6 @@
 # RustLib
 
-RustLib is a library mod for Minecraft: Java Edition (Fabric). It ships a native engine written in **Rust** and exposes it through a small, clean Java API, so that other mods can offload procedural noise, raycasting / AABB collision queries and data compression out of the JVM.
+RustLib is a library mod for Minecraft: Java Edition (Fabric, Quilt, NeoForge and Forge). It ships a native engine written in **Rust** and exposes it through a small, clean Java API, so that other mods can offload procedural noise, raycasting / AABB collision queries and data compression out of the JVM.
 
 RustLib does nothing on its own: it is a dependency for mod developers. If a player installs it only because another mod requires it, there is nothing to configure.
 
@@ -20,8 +20,8 @@ RustLib does nothing on its own: it is a dependency for mod developers. If a pla
 
 ## Requirements
 
-- Minecraft: Java Edition
-- Fabric Loader (and a Minecraft version matching `fabric.mod.json`)
+- Minecraft: Java Edition 26.1 or newer
+- A supported mod loader: Fabric (or Quilt), NeoForge or Forge
 - Java 25
 
 Fabric, Quilt, NeoForge and Forge are supported (Beta) on Minecraft 26.1 and newer, with one universal JAR for all of them. See the full [support status table](docs/SUPPORT.md) for every loader and Minecraft version.
@@ -54,7 +54,7 @@ if (RustLibAPI.isAvailable()) {
 }
 ```
 
-The full reference, including buffer rules, memory layouts, error codes and complete recipes, is in **[docs/API.md](docs/API.md)**.
+The full reference, including buffer rules, memory layouts, error codes and complete recipes, is in **[docs/API.md](docs/API.md)**. A runnable program that uses every function is in **[examples/](examples/README.md)**.
 
 System properties:
 
@@ -80,9 +80,10 @@ core/                        Java code with no Minecraft dependency + the native
     RustLibAPI               Public API (the only class other mods should use)
     RaycastResult / SweepResult   Result types
     NativeUnavailableException / RustLibException
-loaders/fabric/              Fabric module (its JAR is the one you publish)
-  src/main/java/dev/rustlib/RustLibMod   Entrypoint: loads the native library in onInitialize
-docs/API.md                  API reference
+loaders/fabric/, neoforge/, forge/   One small module per loader: the entrypoint that loads the native library
+loaders/universal/           Merges the loader modules into the single JAR that is published
+docs/API.md                  API reference and guide for mod developers
+examples/                    Runnable example that exercises the whole API (see examples/README.md)
 ```
 
 ## Building

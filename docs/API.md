@@ -2,7 +2,7 @@
 
 > **Pre-1.0 notice:** the Java API is not yet stable and may change between releases. Pin the RustLib version you build against.
 
-RustLib exposes a native (Rust) engine to other Fabric mods. Everything you need lives in the package `dev.rustlib`:
+RustLib exposes a native (Rust) engine to other mods on Fabric, Quilt, NeoForge and Forge (Minecraft 26.1 and newer). Everything you need lives in the package `dev.rustlib`:
 
 | Type | Purpose |
 |---|---|
@@ -15,6 +15,7 @@ RustLib exposes a native (Rust) engine to other Fabric mods. Everything you need
 
 ## Contents
 
+- [Getting started in 5 minutes](#getting-started-in-5-minutes)
 - [Overview](#overview)
 - [Adding RustLib as a dependency](#adding-rustlib-as-a-dependency)
 - [Availability and fallback](#availability-and-fallback)
@@ -26,7 +27,34 @@ RustLib exposes a native (Rust) engine to other Fabric mods. Everything you need
 - [Threading](#threading)
 - [System properties](#system-properties)
 - [Limitations and performance guidance](#limitations-and-performance-guidance)
+- [Common mistakes](#common-mistakes)
 - [Recipes](#recipes)
+- [Runnable example](#runnable-example)
+
+## Getting started in 5 minutes
+
+1. **Get the JAR.** Download `rustlib-<version>.jar` (the universal JAR) from CurseForge or the GitHub Releases page.
+2. **Compile against it** and declare the dependency for your loader (see [Adding RustLib as a dependency](#adding-rustlib-as-a-dependency)).
+3. **Check availability once**, then call the API with *direct* buffers:
+
+```java
+import dev.rustlib.RustLibAPI;
+import dev.rustlib.RustLibAPI.NoiseType;
+import java.nio.ByteBuffer;
+
+if (RustLibAPI.isAvailable()) {
+    ByteBuffer out = RustLibAPI.allocateFloats(16 * 16 * 16);
+    RustLibAPI.fillNoise(NoiseType.SIMPLEX_3D, out, 16, 16, 16,
+            0f, 0f, 0f, 0.05f, 0.05f, 0.05f, 1234, 4);
+    float v = out.getFloat(0);
+} else {
+    // RustLibAPI.status() says why. Use your own Java code instead.
+}
+```
+
+4. **Read [Buffer rules](#buffer-rules) and [Common mistakes](#common-mistakes)**: almost every problem comes from one of them.
+
+A complete program that uses every function is in [`examples/RustLibDemo.java`](../examples/RustLibDemo.java).
 
 ## Overview
 
@@ -40,19 +68,7 @@ Typical flow:
 
 ## Adding RustLib as a dependency
 
-RustLib is not published to a Maven repository. Compile against the RustLib JAR and declare the dependency at runtime through Fabric.
-
-**`fabric.mod.json` of your mod:**
-
-```json
-{
-  "depends": {
-    "rustlib": "*"
-  }
-}
-```
-
-Use `"suggests"` instead of `"depends"` if your mod also works without RustLib (see [Availability and fallback](#availability-and-fallback)). Note that if RustLib is only *suggested* and may be absent, classes that reference `RustLibAPI` must not be loaded when it is missing; keep all calls behind a small wrapper class that you only touch after checking that the mod is loaded (`FabricLoader.getInstance().isModLoaded("rustlib")`).
+RustLib is not published to a Maven repository. Compile against the RustLib JAR and declare the dependency at runtime through your loader. One universal JAR works on every loader, so the same file is used for compiling and for all of them.
 
 **`build.gradle`:** put the RustLib JAR somewhere in your project (for example `libs/`) and compile against it:
 
@@ -62,7 +78,45 @@ dependencies {
 }
 ```
 
-`compileOnly` is correct: at runtime, Fabric provides RustLib as a separate mod. Do not bundle it inside your own JAR. Use the exact JAR file name you obtained from the RustLib release.
+`compileOnly` is correct: at runtime the loader provides RustLib as a separate mod. Do not bundle it inside your own JAR. Use the exact JAR file name you downloaded. The API classes have no Minecraft dependency, so they compile in any project.
+
+**Runtime dependency, by loader.** Use the block for the loader(s) your mod supports:
+
+*Fabric and Quilt* (`fabric.mod.json`; Quilt Loader reads this file too):
+
+```json
+{
+  "depends": {
+    "rustlib": "*"
+  }
+}
+```
+
+*NeoForge* (`META-INF/neoforge.mods.toml`):
+
+```toml
+[[dependencies.yourmodid]]
+modId = "rustlib"
+type = "required"
+versionRange = "[0.3.0-beta.1,)"
+ordering = "NONE"
+side = "BOTH"
+```
+
+*Forge* (`META-INF/mods.toml`):
+
+```toml
+[[dependencies.yourmodid]]
+modId = "rustlib"
+mandatory = true
+versionRange = "[0.3.0-beta.1,)"
+ordering = "NONE"
+side = "BOTH"
+```
+
+Replace `yourmodid` with your own mod id. Version ranges follow each loader's rules. A pre-release such as `0.3.0-beta.1` sorts *before* `0.3.0`, so for beta builds use the exact beta version as the lower bound (as above), or the range `*`/no range if you do not care.
+
+**If RustLib is optional for your mod** (it also works without it): use `suggests` (Fabric/Quilt) or `type = "optional"` / `mandatory = false` (NeoForge/Forge) instead, and keep every reference to `RustLibAPI` inside a small class that is only loaded when RustLib is present. See [Recipe 10](#10-optional-dependency-wrapper).
 
 ## Availability and fallback
 
@@ -447,8 +501,23 @@ Java-side argument checks throw `IllegalArgumentException` / `NullPointerExcepti
 - Precision: noise uses `float`; raycasts and AABBs use `double`. Noise coordinates should stay within `|c| < 2^30`.
 - Zstd exists only in builds compiled with the `zstd` feature.
 - Supported platforms: Windows, Linux and macOS on x86_64 and aarch64 (64-bit JVMs only), and only when the RustLib JAR contains the binary for that platform.
-- Fabric only for now; Forge/NeoForge ports are planned.
+- Loaders: Fabric, Quilt, NeoForge and Forge on Minecraft 26.1+ (see [SUPPORT.md](SUPPORT.md) for what has been tested).
 - The API is pre-1.0 and may change.
+
+## Common mistakes
+
+| Mistake | What happens | Fix |
+|---|---|---|
+| Using `ByteBuffer.allocate(...)` (heap buffer) | `IllegalArgumentException`: must be direct | `ByteBuffer.allocateDirect(...)` or `RustLibAPI.allocate*` |
+| Forgetting the byte order after `slice()` | `slice()` resets to big-endian: `IllegalArgumentException` or wrong values | `buf.slice(off, len).order(ByteOrder.nativeOrder())` |
+| Assuming `position`/`limit` matter | The engine ignores them and uses the whole buffer from its base address | Pass explicit lengths (`srcLength`, `count`); use `slice()` for sub-ranges |
+| Not storing the original size of LZ4 data | You cannot size the output buffer when decompressing | Store the original length next to the compressed bytes |
+| Treating the return of `findOverlappingAabbs` as "indices stored" | The list was truncated if the total exceeds the buffer | Read only `min(total, capacity / 4)` and call again with a bigger buffer if needed |
+| Calling `sampleNoise` inside loops | JNI overhead on every call, often slower than Java | One `fillNoise` for the whole grid |
+| Allocating new direct buffers on every call | Slow and freed late by the GC | Keep and reuse buffers (for example in a `ThreadLocal`) |
+| Referencing `RustLibAPI` from a class that loads even when RustLib is missing | `NoClassDefFoundError` at startup | Put all calls in a wrapper class, see [Recipe 10](#10-optional-dependency-wrapper) |
+| Expecting vanilla world generation from the noise | Terrain does not match vanilla | The noise is RustLib's own; do not use it where vanilla compatibility is required |
+| Catching only `RustLibException` | `IllegalArgumentException` (your arguments) and `NativeUnavailableException` (engine missing) escape | Check `isAvailable()` first; treat `IllegalArgumentException` as a bug in your code |
 
 ## Recipes
 
@@ -566,3 +635,104 @@ restored.get(0, back);   // absolute bulk get
 ```
 
 For Zstd, guard with `RustLibAPI.isZstdAvailable()` and fall back to LZ4 otherwise.
+
+### 6. Collision: move an entity against blocks
+
+```java
+// A floor whose top face is at y = 0.
+ByteBuffer ground = RustLibAPI.allocateAabbs(1);
+RustLibAPI.putAabb(ground, 0, -5, -1, -5, 5, 0, 5);
+
+// A 0.6 x 1.8 x 0.6 entity at y = 0.5 tries to move down by 1 block.
+SweepResult r = RustLibAPI.sweepAabb(ground, 1, 0, 0.5, 0, 0.6, 2.3, 0.6, 0, -1, 0);
+// r.dy() == -0.5 (it can only fall to the floor), r.blockedY() == true, r.blockedX() == false
+double newY = 0.5 + r.dy();
+boolean onGround = r.blockedY();
+```
+
+### 7. Frustum culling
+
+```java
+// Six planes {a, b, c, d}; normals point INTO the visible volume (here a cube from -10 to 10).
+double[] planes = {
+         1, 0, 0, 10,   -1, 0, 0, 10,
+         0, 1, 0, 10,    0, -1, 0, 10,
+         0, 0, 1, 10,    0, 0, -1, 10 };
+
+ByteBuffer boxes = RustLibAPI.allocateAabbs(2);
+RustLibAPI.putAabb(boxes, 0, -1, -1, -1, 1, 1, 1);        // inside
+RustLibAPI.putAabb(boxes, 1, 50, 50, 50, 51, 51, 51);     // outside
+
+ByteBuffer visible = ByteBuffer.allocateDirect(2);        // 1 byte per box
+int count = RustLibAPI.frustumCull(boxes, 2, planes, visible);
+// count == 1; visible.get(0) == 1, visible.get(1) == 0
+```
+
+### 8. zlib, compatible with `java.util.zip`
+
+```java
+ByteBuffer src = ByteBuffer.allocateDirect(data.length);
+src.put(data);
+ByteBuffer packed = ByteBuffer.allocateDirect(RustLibAPI.zlibMaxCompressedSize(data.length));
+int packedLen = RustLibAPI.zlibCompress(src, data.length, packed, 6);
+
+// packed[0, packedLen) is a standard zlib stream: java.util.zip.Inflater can read it,
+// and RustLibAPI.zlibDecompress can read what java.util.zip.Deflater wrote.
+```
+
+### 9. Reuse buffers per thread
+
+```java
+private static final ThreadLocal<ByteBuffer> NOISE_BUF =
+        ThreadLocal.withInitial(() -> RustLibAPI.allocateFloats(16 * 16 * 16));
+
+void fillChunk(int chunkX, int chunkZ, int seed) {
+    ByteBuffer buf = NOISE_BUF.get();   // allocated once per thread, then reused
+    RustLibAPI.fillNoise(NoiseType.PERLIN_3D, buf, 16, 16, 16,
+            chunkX * 16f, 0f, chunkZ * 16f, 0.02f, 0.02f, 0.02f, seed, 3);
+    // read from buf before the next call on this thread overwrites it
+}
+```
+
+### 10. Optional dependency wrapper
+
+When your mod works without RustLib, never let a class that mentions `RustLibAPI` load unless RustLib is present. The JVM links classes lazily, so a nested holder class that is only touched after the check is safe:
+
+```java
+public final class Accel {
+    private static final boolean USABLE = detect();
+
+    private static boolean detect() {
+        try {
+            Class.forName("dev.rustlib.RustLibAPI");   // is RustLib on the classpath at all?
+            return Native.available();                  // loads Native, which touches RustLibAPI
+        } catch (ClassNotFoundException | LinkageError e) {
+            return false;
+        }
+    }
+
+    public static boolean usable() { return USABLE; }
+
+    /** Returns false if RustLib cannot be used, so the caller runs its Java fallback. */
+    public static boolean fillNoise(ByteBuffer out, int n, float scale, int seed) {
+        if (!USABLE) return false;
+        Native.fill(out, n, scale, seed);
+        return true;
+    }
+
+    /** Only loaded after the checks above, so a missing RustLib never causes NoClassDefFoundError. */
+    private static final class Native {
+        static boolean available() { return dev.rustlib.RustLibAPI.isAvailable(); }
+        static void fill(ByteBuffer out, int n, float scale, int seed) {
+            dev.rustlib.RustLibAPI.fillNoise(dev.rustlib.RustLibAPI.NoiseType.PERLIN_3D, out, n, n, n,
+                    0f, 0f, 0f, scale, scale, scale, seed, 3);
+        }
+    }
+}
+```
+
+This pattern does not depend on the loader. The dependency declaration (`suggests` / `optional`) is what tells the loader to load RustLib first when it is installed.
+
+## Runnable example
+
+[`examples/RustLibDemo.java`](../examples/RustLibDemo.java) calls every function of the API and checks the results. It needs no Minecraft and is the quickest way to see the API working. How to run it is described in [`examples/README.md`](../examples/README.md).
