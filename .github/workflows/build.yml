@@ -31,6 +31,19 @@ jobs:
       - name: Build (with zstd)
         working-directory: native
         run: cargo build --release --features zstd
+      # Run the API example against the library that was just built, on this very platform:
+      # catches a binary that compiles but does not load or compute correctly.
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 25 }
+      - name: Smoke test (run examples/RustLibDemo.java with this native build)
+        shell: bash
+        run: |
+          mkdir -p smoke/classes
+          curl -fsSL -o smoke/slf4j-api.jar https://repo1.maven.org/maven2/org/slf4j/slf4j-api/2.0.16/slf4j-api-2.0.16.jar
+          javac -nowarn -cp smoke/slf4j-api.jar -d smoke/classes core/src/main/java/dev/rustlib/*.java
+          java -Drustlib.native.path="${{ github.workspace }}/native/target/release/${{ matrix.lib }}" \
+               -cp "smoke/classes${{ runner.os == 'Windows' && ';' || ':' }}smoke/slf4j-api.jar" \
+               examples/RustLibDemo.java --require-zstd
       - uses: actions/upload-artifact@v4
         with:
           name: native-${{ matrix.platform }}
