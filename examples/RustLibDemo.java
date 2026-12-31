@@ -17,6 +17,9 @@ public final class RustLibDemo {
     private static int failures;
 
     public static void main(String[] args) throws Exception {
+        // CI builds the native library with Zstandard, so it passes --require-zstd to turn a missing Zstd into a failure.
+        boolean requireZstd = java.util.Arrays.asList(args).contains("--require-zstd");
+
         // 1. Always check availability first. If the engine cannot load, the game must keep working.
         if (!RustLibAPI.isAvailable()) {
             System.out.println("RustLib is not available: " + RustLibAPI.status());
@@ -33,7 +36,7 @@ public final class RustLibDemo {
         frustum();
         lz4();
         zlib();
-        zstdIfPresent();
+        zstd(requireZstd);
 
         System.out.println(failures == 0 ? "\nAll checks passed." : "\n" + failures + " check(s) FAILED.");
         System.exit(failures == 0 ? 0 : 1);
@@ -181,10 +184,11 @@ public final class RustLibDemo {
     }
 
     // ---------------------------------------------------------------------------------------- zstd
-    static void zstdIfPresent() {
+    static void zstd(boolean required) {
         // Zstandard is optional: it only exists in native builds compiled with the `zstd` cargo feature.
         if (!RustLibAPI.isZstdAvailable()) {
-            System.out.println("[skip] Zstandard is not part of this native build (isZstdAvailable() == false)");
+            if (required) check(false, "Zstandard is required here but this native build does not include it");
+            else System.out.println("[skip] Zstandard is not part of this native build (isZstdAvailable() == false)");
             return;
         }
         byte[] original = sampleData();

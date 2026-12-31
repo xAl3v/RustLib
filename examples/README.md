@@ -29,6 +29,8 @@ this is normal because Zstandard is optional.
 
 If RustLib cannot load, the program prints the reason (`RustLibAPI.status()`) and exits with code `2`.
 
+Pass `--require-zstd` after the file name to make a missing Zstandard a failure instead of a skip. The CI does this, because it builds the native library with Zstandard.
+
 ## Using the API inside a mod
 
 The demo does not depend on any loader. To use RustLib from a mod, declare the dependency for your loader and, if
